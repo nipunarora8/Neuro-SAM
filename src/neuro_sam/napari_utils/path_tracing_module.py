@@ -361,6 +361,16 @@ class PathTracingWidget(QWidget):
         
         self.waypoints_status = QLabel("Status: Click to start selecting points")
         waypoints_layout.addWidget(self.waypoints_status)
+
+        self.load_dataset_btn = QPushButton("Load Dataset")
+        self.load_dataset_btn.setFixedHeight(22)
+        self.load_dataset_btn.setStyleSheet(
+            "QPushButton { background-color: #1565C0; color: white; font-weight: bold; }"
+            "QPushButton:hover { background-color: #1976D2; }"
+        )
+        self.load_dataset_btn.clicked.connect(self._on_load_dataset_clicked)
+        waypoints_layout.addWidget(self.load_dataset_btn)
+
         layout.addWidget(waypoints_section)
         
         # Add separator
@@ -382,47 +392,7 @@ class PathTracingWidget(QWidget):
         self.enable_parallel_cb.setToolTip("Use parallel processing for faster pathfinding")
         algorithm_layout.addWidget(self.enable_parallel_cb)
         
-        # Weight heuristic parameter
-        weight_heuristic_layout = QHBoxLayout()
-        weight_heuristic_layout.setSpacing(2)
-        weight_heuristic_layout.addWidget(QLabel("Weight Heuristic:"))
-        self.weight_heuristic_spin = QDoubleSpinBox()
-        self.weight_heuristic_spin.setRange(0.1, 10.0)
-        self.weight_heuristic_spin.setSingleStep(0.1)
-        self.weight_heuristic_spin.setValue(2.0)  # Default value
-        self.weight_heuristic_spin.setDecimals(1)
-        self.weight_heuristic_spin.setToolTip("Weight heuristic for A* search algorithm (higher = more heuristic-guided)")
-        weight_heuristic_layout.addWidget(self.weight_heuristic_spin)
-        algorithm_layout.addLayout(weight_heuristic_layout)
-        
         layout.addWidget(algorithm_section)
-        
-        # Smoothing controls section with anisotropic support
-        smoothing_section = QWidget()
-        smoothing_layout = QVBoxLayout()
-        smoothing_layout.setSpacing(2)
-        smoothing_layout.setContentsMargins(2, 2, 2, 2)
-        smoothing_section.setLayout(smoothing_layout)
-        
-        # Smoothing checkbox
-        self.enable_smoothing_cb = QCheckBox("Enable Anisotropic B-spline Smoothing")
-        self.enable_smoothing_cb.setChecked(True)
-        self.enable_smoothing_cb.setToolTip("Apply B-spline smoothing that considers anisotropic voxel spacing")
-        smoothing_layout.addWidget(self.enable_smoothing_cb)
-        
-        # Smoothing factor
-        factor_layout = QHBoxLayout()
-        factor_layout.setSpacing(2)
-        factor_layout.addWidget(QLabel("Smoothing:"))
-        self.smoothing_factor_spin = QDoubleSpinBox()
-        self.smoothing_factor_spin.setRange(0.0, 10.0)
-        self.smoothing_factor_spin.setSingleStep(0.1)
-        self.smoothing_factor_spin.setValue(1.0)
-        self.smoothing_factor_spin.setToolTip("Higher values = more smoothing (0 = no smoothing)")
-        factor_layout.addWidget(self.smoothing_factor_spin)
-        smoothing_layout.addLayout(factor_layout)
-        
-        layout.addWidget(smoothing_section)
         
         # Add separator
         separator2 = QFrame()
@@ -664,6 +634,21 @@ class PathTracingWidget(QWidget):
             self.spacing_info_label.setText("Current voxel spacing: Error reading values")
             print(f"Error updating spacing display: {e}")
     
+    def _on_load_dataset_clicked(self):
+        """Open a file dialog to load a new dataset."""
+        from qtpy.QtWidgets import QFileDialog
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Load Dataset", "", "TIFF Files (*.tif *.tiff);;All Files (*)"
+        )
+        if file_path:
+            main = self.parent()
+            while main is not None and not hasattr(main, 'load_new_image'):
+                main = main.parent()
+            if main is not None and hasattr(main, 'load_new_image'):
+                main.load_new_image(file_path)
+            else:
+                napari.utils.notifications.show_warning("Could not find main widget to load image.")
+
     def activate_waypoints_layer(self):
         """Activate the waypoints layer for selecting points"""
         if self.handling_event:
@@ -757,7 +742,7 @@ class PathTracingWidget(QWidget):
             
             # Get algorithm settings
             enable_parallel = self.enable_parallel_cb.isChecked()
-            weight_heuristic = self.weight_heuristic_spin.value()
+            weight_heuristic = 2.0
             
             napari.utils.notifications.show_info("Finding brightest path with anisotropic-aware algorithm...")
             
@@ -776,9 +761,9 @@ class PathTracingWidget(QWidget):
                 path_data = np.array(path)
                 
                 # Apply anisotropic smoothing if enabled
-                if self.enable_smoothing_cb.isChecked() and len(path_data) >= 3:
-                    smoothing_factor = self.smoothing_factor_spin.value()
-                    
+                if len(path_data) >= 3:
+                    smoothing_factor = 1.0
+
                     if smoothing_factor > 0:
                         self.status_label.setText("Applying anisotropic B-spline smoothing...")
                         
@@ -833,12 +818,12 @@ class PathTracingWidget(QWidget):
                     'visible': True,
                     'layer': path_layer,
                     'original_clicks': [point.copy() for point in self.clicked_points],
-                    'smoothed': self.enable_smoothing_cb.isChecked() and self.smoothing_factor_spin.value() > 0,
+                    'smoothed': True,
                     'algorithm': 'waypoint_astar',
                     'parallel_processing': enable_parallel,
                     'weight_heuristic': weight_heuristic,  # Store weight heuristic parameter
                     'voxel_spacing_xyz': current_spacing,  # Store voxel spacing with path
-                    'anisotropic_smoothing': self.enable_smoothing_cb.isChecked()
+                    'anisotropic_smoothing': True
                 }
                 
                 # Store reference to the layer

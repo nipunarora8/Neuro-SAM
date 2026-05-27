@@ -6,7 +6,8 @@ from qtpy.QtWidgets import (
 
 from neuro_sam.napari_utils.path_tracing_module import PathTracingWidget
 from neuro_sam.napari_utils.segmentation_module import SegmentationWidget
-from neuro_sam.napari_utils.punet_widget import PunetSpineSegmentationWidget
+from neuro_sam.napari_utils.spine_detection_module import SpineDetectionWidget
+from neuro_sam.napari_utils.spine_segmentation_module import SpineSegmentationWidget
 from neuro_sam.napari_utils.visualization_module import PathVisualizationWidget
 from neuro_sam.napari_utils.anisotropic_scaling import AnisotropicScaler
 
@@ -97,8 +98,8 @@ class NeuroSAMWidget(QWidget):
             self.viewer, self.current_image, self.state, self.scaler, self._on_scaling_update
         )
         self.segmentation_widget = SegmentationWidget(self.viewer, self.current_image, self.state)
-        # New Prob U-Net Widget
-        self.punet_widget = PunetSpineSegmentationWidget(self.viewer, self.current_image, self.state)
+        self.spine_detection_widget = SpineDetectionWidget(self.viewer, self.current_image, self.state)
+        self.spine_segmentation_widget = SpineSegmentationWidget(self.viewer, self.current_image, self.state)
         self.path_visualization_widget = PathVisualizationWidget(self.viewer, self.current_image, self.state)
         
         # Setup UI
@@ -108,7 +109,8 @@ class NeuroSAMWidget(QWidget):
         self.tabs.addTab(self.path_tracing_widget, "Path Tracing")
         self.tabs.addTab(self.path_visualization_widget, "Path Management")
         self.tabs.addTab(self.segmentation_widget, "Dendrite Segmentation")
-        self.tabs.addTab(self.punet_widget, "Spine Segmentation")
+        self.tabs.addTab(self.spine_detection_widget, "Spine Detection")
+        self.tabs.addTab(self.spine_segmentation_widget, "Spine Segmentation")
         
         # Connect signals between modules
         self._connect_signals()
@@ -512,7 +514,8 @@ class NeuroSAMWidget(QWidget):
             # Update each module's image reference
             self.path_tracing_widget.image = self.current_image
             self.segmentation_widget.image = self.current_image
-            self.punet_widget.image = self.current_image
+            self.spine_detection_widget.image = self.current_image
+            self.spine_segmentation_widget.image = self.current_image
             self.path_visualization_widget.image = self.current_image
             
             # Update spacing information in modules that use it
@@ -525,6 +528,8 @@ class NeuroSAMWidget(QWidget):
             
             # Update path lists in all modules
             self.segmentation_widget.update_path_list()
+            self.spine_detection_widget.update_path_list()
+            self.spine_segmentation_widget.update_path_list()
             self.path_visualization_widget.update_path_list()
             self.path_visualization_widget.update_path_list()
             
@@ -542,9 +547,11 @@ class NeuroSAMWidget(QWidget):
         self.path_visualization_widget.path_deleted.connect(self.on_path_deleted)
         
         # Connect segmentation signals
-        # Connect segmentation signals
         self.segmentation_widget.segmentation_completed.connect(self.on_segmentation_completed)
         self.segmentation_widget.path_selected.connect(self.on_path_selected)
+
+        # Connect spine signals
+        self.spine_detection_widget.spines_detected.connect(self.on_spines_detected)
 
     
     def on_path_created(self, path_id, path_name, path_data):
@@ -682,14 +689,17 @@ class NeuroSAMWidget(QWidget):
         
         # Update all modules after path deletion
         self.segmentation_widget.update_path_list()
+        self.spine_detection_widget.update_path_list()
+        self.spine_segmentation_widget.update_path_list()
     
     def on_segmentation_completed(self, path_id, layer_name):
         """Handle when segmentation is completed for a path"""
         path_data = self.state['paths'][path_id]
         spacing = self.scaler.get_effective_spacing()
         
-        # Trigger spine layer refresh in Punet widget
-        self.punet_widget.refresh_spine_layers()
+        # Refresh spine detection and segmentation path lists
+        self.spine_detection_widget.update_path_list()
+        self.spine_segmentation_widget.update_path_list()
         
         # Build comprehensive status message
         status_parts = [f"Segmentation completed for {path_data['name']}"]
@@ -702,7 +712,10 @@ class NeuroSAMWidget(QWidget):
         status_parts.append(f"at {spacing[0]:.1f}, {spacing[1]:.1f}, {spacing[2]:.1f} nm")
         
         self.path_info.setText(" ".join(status_parts))
-        
+
+    def on_spines_detected(self, path_id, spine_positions):
+        """Handle when spines are detected — refresh spine segmentation path list"""
+        self.spine_segmentation_widget.update_path_list()
 
     
 
@@ -1098,11 +1111,12 @@ class NeuroSAMWidget(QWidget):
             self.original_image = new_image
             
             # Reset scaling to original
-            self.scaler = AnisotropicScaler(self.state['current_spacing_xyz']) # Keep previous spacing or reset?
-            # Better to keep previous spacing settings if user set them, but apply to new image dimensions
-            # Actually user probably wants to reset scaling relative to new image
-            self.scaler = AnisotropicScaler(self.scaler.original_spacing_xyz) 
-            
+            self.scaler = AnisotropicScaler(self.scaler.original_spacing_xyz)
+
+            # Sync the shared scaler reference in path_tracing_widget
+            self.path_tracing_widget.scaler = self.scaler
+            self.state['scaler'] = self.scaler
+
             self.current_image = new_image.copy()
             
             # Update image layer

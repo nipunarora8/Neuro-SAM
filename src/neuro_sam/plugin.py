@@ -145,7 +145,24 @@ def load_ome_tiff_with_spacing(image_path):
 
 def main():
     import sys
+    import os
     import argparse
+    from qtpy.QtCore import Qt, QCoreApplication
+
+    # -------------------------------------------------------------------------
+    # FIX: Enforce High DPI Scaling for Windows/Linux/macOS consistency
+    # This must be set BEFORE the QApplication is instantiated (which happens in napari.run / napari.Viewer)
+    # -------------------------------------------------------------------------
+    try:
+        # 1. Force Qt to respect screen scale factors
+        os.environ["QT_AUTO_SCREEN_SCALE_FACTOR"] = "1"
+        
+        # 2. Set Qt attributes safely
+        QCoreApplication.setAttribute(Qt.AA_EnableHighDpiScaling)
+        QCoreApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
+    except Exception as e:
+        print(f"Warning: Could not set High DPI scaling attributes: {e}")
+    # -------------------------------------------------------------------------
     
     parser = argparse.ArgumentParser(description="Launch NeuroSAM with anisotropic scaling support")
     parser.add_argument("--image_path", nargs="?", help="Path to image file")

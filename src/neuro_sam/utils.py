@@ -10,14 +10,16 @@ WEIGHTS_URLS = {
     "DeepD3_Benchmark.tif": "https://github.com/nipunarora8/Neuro-SAM/releases/download/weights/DeepD3_Benchmark.tif",
     "dendrite_model.torch": "https://github.com/nipunarora8/Neuro-SAM/releases/download/weights/dendrite_model.torch",
     "sam2.1_hiera_small.pt": "https://github.com/nipunarora8/Neuro-SAM/releases/download/weights/sam2.1_hiera_small.pt",
-    "punet_best.pth": "https://github.com/nipunarora8/Neuro-SAM/releases/download/weights/punet_best.pth"
+    "spine_model.torch": "https://github.com/nipunarora8/Neuro-SAM/releases/download/weights/spine_model.torch",
 }
 
 def get_weights_dir():
-    """Get the directory where weights are stored (~/.neuro_sam/checkpoints)."""
-    weights_dir = Path.home() / ".neuro_sam" / "checkpoints"
+    """Get the directory where weights are stored (alongside the package source)."""
+    weights_dir = Path(__file__).parent / "checkpoints"
     weights_dir.mkdir(parents=True, exist_ok=True)
     return weights_dir
+
+
 
 def download_file(url, dest_path):
     """Download a file from a URL to a destination path with a progress bar."""
@@ -50,31 +52,23 @@ def download_file(url, dest_path):
 
 def get_weights_path(filename, url=None):
     """
-    Get the path to a weights file. 
-    Checks local 'checkpoints' folder first, then ~/.neuro_sam/checkpoints.
-    If not found, downloads it.
+    Get the path to a weights file.
+    Downloads to <repo_root>/checkpoints/ on first use — easy to find and delete.
     """
-    # 1. Check local checkpoints folder (development mode)
-    local_path = Path("checkpoints") / filename
-    if local_path.exists():
-        return str(local_path.absolute())
-        
-    # 2. Check global cache directory
     weights_dir = get_weights_dir()
-    cache_path = weights_dir / filename
-    
-    if cache_path.exists():
-        return str(cache_path.absolute())
-        
-    # 3. Download if not found
+    path = weights_dir / filename
+
+    if path.exists():
+        return str(path)
+
     if url is None:
         url = WEIGHTS_URLS.get(filename)
-        
+
     if url:
-        print(f"Weights file {filename} not found locally. Downloading...")
-        success = download_file(url, cache_path)
+        print(f"Downloading {filename} to {weights_dir}...")
+        success = download_file(url, path)
         if success:
-            return str(cache_path.absolute())
+            return str(path)
         else:
             raise RuntimeError(f"Failed to download {filename}")
     else:
