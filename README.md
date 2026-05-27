@@ -48,6 +48,28 @@ neuro-sam --image-path /path/to/your/image.tif
 
 ---
 
+### 🗃 Repository Structure
+
+```
+src/neuro_sam/
+├── checkpoints/          # model weights (auto-downloaded on first use)
+├── napari_utils/         # UI widgets and inference modules
+│   ├── main_widget.py          # top-level plugin widget
+│   ├── path_tracing_module.py  # waypoint path tracing
+│   ├── segmentation_module.py  # dendrite segmentation
+│   ├── segmentation_model.py   # SAM2 dendrite model wrapper
+│   ├── spine_detection_module.py     # spine detection
+│   ├── spine_segmentation_module.py  # spine segmentation UI
+│   ├── spine_segmentation_model.py   # SAM2 spine model wrapper
+│   └── anisotropic_scaling.py  # voxel spacing / scaling
+├── brightest_path_lib/   # waypoint A* path tracing algorithm
+├── training/             # training scripts for fine-tuning
+├── plugin.py             # napari entry point
+└── utils.py              # model download and shared utilities
+```
+
+---
+
 ### 🔬 Workflow
 
 #### 1. Configure Voxel Spacing
@@ -85,28 +107,6 @@ In the **Path Tracing** tab, set accurate X, Y, Z voxel spacing (nm) for your ac
 | `spine_model.torch` | Fine-tuned weights for spine segmentation |
 
 All models are downloaded from the [GitHub release](https://github.com/nipunarora8/Neuro-SAM/releases/tag/weights) on first use.
-
----
-
-### 🗃 Repository Structure
-
-```
-src/neuro_sam/
-├── checkpoints/          # model weights (auto-downloaded on first use)
-├── napari_utils/         # UI widgets and inference modules
-│   ├── main_widget.py          # top-level plugin widget
-│   ├── path_tracing_module.py  # waypoint path tracing
-│   ├── segmentation_module.py  # dendrite segmentation
-│   ├── segmentation_model.py   # SAM2 dendrite model wrapper
-│   ├── spine_detection_module.py     # spine detection
-│   ├── spine_segmentation_module.py  # spine segmentation UI
-│   ├── spine_segmentation_model.py   # SAM2 spine model wrapper
-│   └── anisotropic_scaling.py  # voxel spacing / scaling
-├── brightest_path_lib/   # waypoint A* path tracing algorithm
-├── training/             # training scripts for fine-tuning
-├── plugin.py             # napari entry point
-└── utils.py              # model download and shared utilities
-```
 
 ---
 
