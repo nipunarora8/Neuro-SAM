@@ -9,9 +9,8 @@ description = "Neuro-SAM: Foundation Model for Dendrite and Dendritic Spine Segm
 readme = "README.md"
 authors = [
   { name = "Nipun Arora", email = "nipunarora8@yahoo.com" },
-  { name = "Munna Singh", email = "singhmunna.singh@fau.de" },
 ]
-license = { file = "LICENSE" }
+license = { text = "MIT" }
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
@@ -51,6 +50,9 @@ requires-python = ">=3.10"
 [project.urls]
 "Homepage" = "https://github.com/nipunarora8/Neuro-SAM"
 "Bug Tracker" = "https://github.com/nipunarora8/Neuro-SAM/issues"
+
+[tool.setuptools]
+license-files = []
 
 [tool.setuptools.packages.find]
 where = ["src"]
